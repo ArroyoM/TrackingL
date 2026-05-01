@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tracking Pro - Almo Logistics</title>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f0f2f5;
+            color: #1a1a1a;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Buscador */
+        .search-card {
+            background: white;
+            padding: 24px;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        input {
+            width: 80%;
+            padding: 14px;
+            border: 2px solid #e1e4e8;
+            border-radius: 10px;
+            font-size: 16px;
+            margin-bottom: 12px;
+            transition: 0.3s;
+        }
+
+        input:focus {
+            border-color: #007bff;
+            outline: none;
+        }
+
+        button {
+            padding: 14px 28px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            width: 85%;
+        }
+
+        /* Estado Actual Highlight */
+        .status-highlight {
+            background: #007bff;
+            color: white;
+            padding: 20px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .status-highlight h3 {
+            margin: 0 0 8px 0;
+            font-size: 14px;
+            text-transform: uppercase;
+            opacity: 0.9;
+        }
+
+        .status-highlight .location {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        /* Historial / Timeline */
+        .history-card {
+            background: white;
+            padding: 24px;
+            border-radius: 16px;
+            display: none;
+        }
+
+        .history-title {
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #4b5563;
+            border-bottom: 1px solid #f3f4f6;
+            padding-bottom: 10px;
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-left: 30px;
+            margin-bottom: 20px;
+            border-left: 2px solid #e5e7eb;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -7px;
+            top: 0;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #007bff;
+            border: 2px solid white;
+        }
+
+        .timeline-item:first-child::before {
+            background: #10b981;
+            scale: 1.2;
+        }
+
+        /* Punto más nuevo verde */
+
+        .timeline-date {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 4px;
+        }
+
+        .timeline-location {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+        .error {
+            color: #dc3545;
+            text-align: center;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <div class="search-card">
+            <h2>Rastreo de Paquetes</h2>
+            <input type="text" id="guiaInput" placeholder="Número de guía (Ej: GUIA123)">
+            <button onclick="consultar()">Consultar Envío</button>
+            <div id="mensajeError" class="error"></div>
+        </div>
+
+        <!-- Resumen del punto más nuevo -->
+        <div id="currentStatus" class="status-highlight">
+            <h3>Ubicación Actual</h3>
+            <div id="topLocation" class="location">--</div>
+            <p id="topStatus" style="margin: 10px 0 0 0; font-size: 14px; font-style: italic;"></p>
+        </div>
+
+        <!-- Lista de todo el historial -->
+        <div id="historyCard" class="history-card">
+            <div class="history-title">HISTORIAL DE RECORRIDO</div>
+            <div id="timelineContainer">
+                <!-- Los puntos del historial se insertarán aquí -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = "http://localhost:3000/api/tracking";
+
+        async function consultar() {
+            const guia = document.getElementById('guiaInput').value;
+            const currentStatusDiv = document.getElementById('currentStatus');
+            const historyCard = document.getElementById('historyCard');
+            const timelineContainer = document.getElementById('timelineContainer');
+            const errDiv = document.getElementById('mensajeError');
+
+            if (!guia) return;
+
+            try {
+                // 1. Obtener Token
+                const authRes = await fetch(`${API_BASE}/token`);
+                const { token } = await authRes.json();
+
+                // 2. Obtener Historial
+                const res = await fetch(`${API_BASE}/${guia}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+
+                if (res.status === 200 && data.length > 0) {
+                    errDiv.innerText = "";
+
+                    // --- MOSTRAR ESTADO ACTUAL (El primero de la lista por DESC) ---
+                    const masReciente = data[0];
+                    document.getElementById('topLocation').innerText = masReciente.BODEGA;
+                    document.getElementById('topStatus').innerText = `Estado: ${masReciente.ESTADO}`;
+                    currentStatusDiv.style.display = 'block';
+
+                    // --- MOSTRAR LISTADO COMPLETO (Solo ubicación y fecha) ---
+                    timelineContainer.innerHTML = ""; // Limpiar historial previo
+                    data.forEach(item => {
+                        const fechaFormateada = new Date(item.FECHA).toLocaleString('es-GT', {
+                            day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                        });
+
+                        const itemHtml = `
+                        <div class="timeline-item">
+                            <div class="timeline-date">${fechaFormateada}</div>
+                            <div class="timeline-location">${item.BODEGA}</div>
+                        </div>
+                    `;
+                        timelineContainer.innerHTML += itemHtml;
+                    });
+
+                    historyCard.style.display = 'block';
+                } else {
+                    errDiv.innerText = "Guía no encontrada.";
+                    currentStatusDiv.style.display = 'none';
+                    historyCard.style.display = 'none';
+                }
+            } catch (e) {
+                errDiv.innerText = "Error de conexión.";
+            }
+        }
+    </script>
+
+</body>
+
+</html>
