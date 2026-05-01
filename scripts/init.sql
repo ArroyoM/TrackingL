@@ -34,14 +34,52 @@ INSERT INTO ESTADOS (nombre) VALUES
 INSERT INTO BODEGAS (nombre) VALUES 
 ('Bodega Central Mixco'),
 ('Hub Quetzaltenango'),
-('Aduana Central');
+('Aduana Central'),
+('Centro de Distribución Escuintla'),
+('Terminal Aérea La Aurora'),
+('Puerto Barrios Hub'),
+('Bodega San José Pinula');
 
 -- Crear un envío de prueba
 INSERT INTO ENVIOS (numero_guia) VALUES 
-('GUIA123456');
+('ALMO4745'),
+('ALMO4748'),
+('ALMO3455'),
+('ALMO9024'),
+('ALMO7478'),
+('ALMO1123'),
+('ALMO4446');
 
 -- Insertar historial (Simulación de recorrido)
 INSERT INTO HISTORIAL_MOVIMIENTOS (ENVIO_ID, BODEGA_ID, ESTADO_ID, createdAt) VALUES 
 (1, 1, 1, '2026-05-01 08:00:00'), -- Llegó a Mixco
 (1, 1, 2, '2026-05-01 10:30:00'), -- Salió de Mixco (En tránsito)
-(1, 2, 1, '2026-05-01 14:00:00'); -- Llegó a Xela
+(1, 2, 1, '2026-05-01 14:00:00'), -- Llegó a Xela
+-- Guía 2: Ruta Importación (Aduana -> Central)
+(2, 3, 3, '2026-05-01 09:00:00'),
+(2, 3, 2, '2026-05-01 13:00:00'),
+(2, 1, 1, '2026-05-01 16:30:00'),
+
+-- Guía 3: Ruta Sur (Mixco -> Escuintla)
+(3, 1, 1, '2026-04-30 10:00:00'),
+(3, 1, 2, '2026-04-30 11:30:00'),
+(3, 4, 1, '2026-04-30 14:45:00'),
+
+-- Guía 4: Ruta Aérea (La Aurora -> Xela)
+(4, 5, 1, '2026-05-01 06:00:00'),
+(4, 5, 2, '2026-05-01 08:00:00'),
+(4, 2, 1, '2026-05-01 12:00:00'),
+
+-- Guía 5: Ruta Oriente (Mixco -> Puerto Barrios)
+(5, 1, 1, '2026-04-29 08:00:00'),
+(5, 6, 1, '2026-04-30 15:20:00'),
+
+-- Guía 6: Local (Mixco -> Pinula)
+(6, 1, 1, '2026-05-01 07:30:00'),
+(6, 7, 1, '2026-05-01 10:15:00'),
+(6, 7, 4, '2026-05-01 11:00:00'),
+
+-- Guía 7: Solo Salida (Mixco)
+(7, 1, 1, '2026-05-01 14:00:00'),
+(7, 1, 2, '2026-05-01 15:45:00');
+

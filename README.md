@@ -53,7 +53,7 @@ http://localhost:3000
 
 # Pagina del cliente 
 abrir la pagina index.html 
-ingresar un numero de guia ejemplo GUIA123456
+ingresar un numero de guia ejemplo ALMO4745 , ALMO4748
 
 
 # Datos de Prueba en la carpeta script
